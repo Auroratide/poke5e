@@ -13,7 +13,7 @@ if (browser) {
 	OfficialFakemonRemovedBanner.subscribe((value) => localStorage.setItem(key, value.toString()))
 }
 
-export function readdOfficialFakemon() {
+export function readOfficialFakemon() {
 	FakemonLocalStorage.initializeOriginalOfficialFakemon()
 	fakemonStore.invalidateList()
 	OfficialFakemonRemovedBanner.set(true)
