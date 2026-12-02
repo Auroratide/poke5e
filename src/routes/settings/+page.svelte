@@ -10,6 +10,8 @@
 	import DarkModeSection from "./DarkModeSection.svelte"
 	import { m } from "$lib/site/i18n"
 	import BetaTestingSection from "./BetaTestingSection.svelte"
+	import { FeatureToggles } from "$lib/site/FeatureToggles"
+	import { Url } from "$lib/site/url"
 </script>
 
 <Title value="{m["settings.title"]()}" />
@@ -33,5 +35,9 @@
 		<BackupsSection />
 		<OfficialFakemonSection />
 		<BetaTestingSection />
+		{#if FeatureToggles.Accounts.isActive()}
+			<h2>Account</h2>
+			<a href="{Url.auth.signIn()}">Go To Sign In</a>
+		{/if}
 	</Card>
 </Page>
