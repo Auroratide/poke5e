@@ -76,6 +76,9 @@ export const Url = {
 	settings: () => localizeUrl(resolve("/settings")).pathname,
 	edition: () => localizeUrl(resolve("/settings")).pathname + "#rules-version",
 	betaTesting: () => localizeUrl(resolve("/beta-testing")).pathname,
+	auth: {
+		signIn: () => localizeUrl(resolve("/(auth)/sign-in")).pathname,
+	},
 	external: {
 		auroratide: () => "https://auroratide.com",
 		github: () => "https://github.com/Auroratide/poke5e",
