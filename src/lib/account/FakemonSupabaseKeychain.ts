@@ -19,7 +19,16 @@ export class FakemonSupabaseKeychain implements OwnedResourceKeychain {
 	}
 
 	async add(resources: OwnedResource[]): Promise<void> {
-		for (const batch of list.chunk(resources, MAX_ADDS_PER_CALL)) {
+		await this.load()
+
+		const notAlreadyAdded = resources.filter((it) => {
+			const notCached = !this.cache.has(it.readKey)
+			const wouldAddWriteKey = this.cache.get(it.readKey)?.writeKey == null && it.writeKey != null
+
+			return notCached || wouldAddWriteKey
+		})
+
+		for (const batch of list.chunk(notAlreadyAdded, MAX_ADDS_PER_CALL)) {
 			const { error } = await this.client.rpc("add_my_resources", {
 				_resources: batch.map(resourceToRow),
 			})

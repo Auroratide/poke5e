@@ -1,4 +1,4 @@
-import { describe, expect, test, beforeEach } from "vitest"
+import { describe, expect, test, beforeEach, vi } from "vitest"
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import { PUBLIC_SUPABASE_KEY, PUBLIC_SUPABASE_URL } from "$env/static/public"
 import { FakemonSupabaseKeychain } from "../FakemonSupabaseKeychain"
@@ -112,5 +112,15 @@ describe("FakemonSupabaseKeychain", () => {
 
 		await expect(keychain.list()).rejects.toThrow()
 		await expect(keychain.add([asOwned()])).rejects.toThrow()
+	})
+
+	test("do not call add if it was already added", async () => {
+		const spy = vi.spyOn(client, "rpc")
+		const drakeon = asOwned()
+		await keychain.add([drakeon])
+		await keychain.add([drakeon])
+
+		const addCalls = spy.mock.calls.filter(([name]) => name === "add_my_resources")
+		expect(addCalls).toHaveLength(1)
 	})
 })
