@@ -137,7 +137,7 @@ anonymous_users = 30
 # Number of sessions that can be refreshed in a 5 minute interval per IP address.
 token_refresh = 150
 # Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
-sign_in_sign_ups = 30
+sign_in_sign_ups = 1000
 # Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
 token_verifications = 30
 
@@ -348,3 +348,6 @@ verify_enabled = false
 [remotes.production.auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true
+
+[remotes.production.auth.rate_limit]
+sign_in_sign_ups = 30
