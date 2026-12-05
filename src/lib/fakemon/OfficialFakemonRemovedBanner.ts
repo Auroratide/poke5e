@@ -3,6 +3,7 @@ import { writable } from "svelte/store"
 import { FakemonLocalStorage } from "./data/FakemonLocalStorage"
 import { goto } from "$app/navigation"
 import { Url } from "$lib/site/url"
+import { fakemonStore } from "./store"
 
 const key = "OfficialFakemonRemovedBanner"
 const initialValue = browser ? localStorage.getItem(key) === "true" : undefined
@@ -14,6 +15,7 @@ if (browser) {
 
 export function readdOfficialFakemon() {
 	FakemonLocalStorage.initializeOriginalOfficialFakemon()
+	fakemonStore.invalidateList()
 	OfficialFakemonRemovedBanner.set(true)
 
 	goto(Url.fakemon())

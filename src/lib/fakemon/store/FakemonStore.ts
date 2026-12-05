@@ -15,6 +15,7 @@ export interface FakemonStore {
 	all: () => Promise<FakemonListStore>
 	tags: () => Readable<TagList>,
 	getWriteKey: (key: ReadKey) => WriteKey | undefined
+	invalidateList: () => void
 	reset: () => Promise<void>
 }
 
@@ -109,7 +110,12 @@ export function createStore(): FakemonStore {
 			return FakemonLocalStorage.get(key)?.writeKey
 		},
 		
+		invalidateList: () => {
+			listPromise = undefined
+		},
+
 		reset: async () => {
+			listPromise = undefined
 			fakemonStore.set({})
 		},
 	}
