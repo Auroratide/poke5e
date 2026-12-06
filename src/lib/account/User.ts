@@ -1,6 +1,6 @@
 import { browser } from "$app/environment"
 import { supabase } from "$lib/supabase"
-import { get, readable, writable, type Readable } from "svelte/store"
+import { get, readable, writable, type Readable, type Unsubscriber } from "svelte/store"
 import type { OwnedResourceKeychain } from "./OwnedResourceKeychain"
 import { DeviceId } from "$lib/site/device"
 import { FakemonLocalKeychain } from "./FakemonLocalKeychain"
@@ -46,7 +46,42 @@ function accountUser(_client: SupabaseClient, session: AuthSession): User {
 	}
 }
 
-export function createStore(client: SupabaseClient) {
+export type UserStore = Readable<User | undefined> & {
+	/** The current user, waiting first if the auth state isn't known yet */
+	current: () => Promise<User>,
+	/** Triggered when the user changes */
+	onChange: (callback: (current: User, prev: User) => void) => Unsubscriber,
+}
+
+function awaitUser(store: Readable<User | undefined>): Promise<User> {
+	return new Promise((resolve) => {
+		let done = false
+		let unsubscribe: (() => void) | undefined = undefined
+
+		unsubscribe = store.subscribe((user) => {
+			if (done || user == null) return
+			done = true
+			resolve(user)
+			unsubscribe?.()
+		})
+
+		// subscribe() calls back synchronously, before unsubscribe is assigned
+		if (done) unsubscribe?.()
+	})
+}
+
+function onUserChange(store: Readable<User | undefined>, callback: (current: User, prev: User) => void) {
+	let previous: User | undefined = undefined
+	return store.subscribe((user) => {
+		if (user == null) return
+		if (previous != null && previous !== user) {
+			callback(user, previous)
+		}
+		previous = user
+	})
+}
+
+export function createStore(client: SupabaseClient): UserStore {
 	const user = writable<User | undefined>(undefined)
 
 	client.auth.onAuthStateChange((_event, session) => {
@@ -59,33 +94,18 @@ export function createStore(client: SupabaseClient) {
 		user.set(session == null ? anonymousUser() : accountUser(client, session))
 	})
 
-	return { subscribe: user.subscribe }
+	return {
+		subscribe: user.subscribe,
+		current: () => awaitUser(user),
+		onChange: (callback: (current: User, prev: User) => void) => onUserChange(user, callback),
+	}
 }
 
-
 /**
- * When undefined, that means the user is loading
+ * When undefined, that means the user is loading.
  */
-export const User: Readable<User | undefined> = browser ? createStore(supabase) : readable(undefined)
-
-/**
- * Only for use on the browser
- */
-export function getCurrentUser(): Promise<User> {
-	if (!browser) return Promise.reject(new Error("The current user is only known in the browser."))
-
-	return new Promise((resolve) => {
-		let done = false
-		let unsubscribe: (() => void) | undefined = undefined
-
-		unsubscribe = User.subscribe((user) => {
-			if (done || user == null) return
-			done = true
-			resolve(user)
-			unsubscribe?.()
-		})
-
-		// subscribe() calls back synchronously, before unsubscribe is assigned
-		if (done) unsubscribe?.()
-	})
+export const User: UserStore = browser ? createStore(supabase) : {
+	subscribe: readable(undefined).subscribe,
+	current: () => Promise.reject(new Error("The current user is only known in the browser.")),
+	onChange: () => () => {},
 }
