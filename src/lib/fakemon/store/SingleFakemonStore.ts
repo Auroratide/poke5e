@@ -5,6 +5,7 @@ import { FakemonStoreUpdater } from "./FakemonUpdater"
 import { provider } from "../data"
 import { FakemonTags } from "./FakemonTags"
 import { FakemonKeychain } from "$lib/account"
+import { User } from "$lib/account/User"
 
 export type SingleStoredFakemon = {
 	value: Fakemon,
@@ -39,6 +40,12 @@ export function createSingleFakemonStore(storedFakemon: SingleStoredFakemon, fak
 		verifyAccess: async (writeKey: WriteKey) => {
 			const isVerified = await provider.verifyWriteKey(storedFakemon.value, writeKey)
 			if (isVerified) {
+				const user = await User.current()
+				await user.keychains.fakemon.add([{
+					readKey: storedFakemon.value.data.readKey,
+					writeKey: writeKey,
+				}])
+
 				fakemonStore.update((prev) => ({
 					...prev,
 					[storedFakemon.value.data.readKey]: createStoredFakemon(storedFakemon.value.copy({

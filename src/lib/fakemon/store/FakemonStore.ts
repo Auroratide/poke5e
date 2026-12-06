@@ -25,6 +25,14 @@ export function createStore(): FakemonStore {
 	let promises: Record<ReadKey, Promise<SingleFakemonStore | undefined>> = {}
 	let listPromise: Promise<FakemonListStore> = undefined
 
+	const getAllKnownForUser = async (): Promise<Fakemon[]> => {
+		const user = await User.current()
+		const keys = await user.keychains.fakemon.list()
+
+		const fakemon = await Promise.all(keys.map((it) => provider.getByReadKey(it.readKey)))
+		return fakemon.filter((it) => it != null)
+	}
+
 	const getOne = (key: ReadKey) => {
 		if (promises[key] != null) return
 
@@ -75,23 +83,30 @@ export function createStore(): FakemonStore {
 		},
 
 		new: async (fakemon: DraftFakemon): Promise<Fakemon> => {
-			return provider.add(fakemon).then((result) => {
-				const storedFakemon = createStoredFakemon(result, fakemonStore)
-				const singlePokemonStore = createSingleFakemonStore(storedFakemon, fakemonStore)
-				promises[result.data.readKey] = Promise.resolve(singlePokemonStore)
+			const result = await provider.add(fakemon)
 
-				fakemonStore.update((prev) => ({
-					...prev,
-					[result.data.readKey]: storedFakemon,
-				}))
+			// remember the new fakemon's keys, so its creator can edit it
+			const user = await User.current()
+			await user.keychains.fakemon.add([{
+				readKey: result.data.readKey,
+				writeKey: result.data.writeKey,
+			}])
 
-				return result
-			})
+			const storedFakemon = createStoredFakemon(result, fakemonStore)
+			const singlePokemonStore = createSingleFakemonStore(storedFakemon, fakemonStore)
+			promises[result.data.readKey] = Promise.resolve(singlePokemonStore)
+
+			fakemonStore.update((prev) => ({
+				...prev,
+				[result.data.readKey]: storedFakemon,
+			}))
+
+			return result
 		},
 
 		all: async (): Promise<FakemonListStore> => {
 			if (listPromise == null) {
-				listPromise = provider.getAllKnown().then((fakemon) => {
+				listPromise = getAllKnownForUser().then((fakemon) => {
 					return createFakemonListStore(fakemon, fakemonStore)
 				})
 			}

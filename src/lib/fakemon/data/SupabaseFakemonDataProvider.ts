@@ -20,16 +20,6 @@ export class SupabaseFakemonDataProvider implements FakemonDataProvider {
 		private readonly userAssets: UserAssets,
 	) {}
 
-	async getAllKnown(): Promise<Fakemon[]> {
-		const keys = await FakemonKeychain.list()
-
-		return Promise.all(keys.map((it) =>
-			this.getByReadKey(it.readKey),
-		)).then((maybeFakemon) => {
-			return maybeFakemon.filter((it) => it != null)
-		})
-	}
-
 	async getByReadKey(readKey: ReadKey): Promise<Fakemon | undefined> {
 		return this.supabase.rpc("get_fakemon", { _read_key: readKey })
 			.maybeSingle<FakemonRow>()
@@ -67,8 +57,6 @@ export class SupabaseFakemonDataProvider implements FakemonDataProvider {
 			readKey: data.ret_read_key,
 			writeKey: data.ret_write_key,
 		}
-
-		await FakemonKeychain.add([identifyingInfo])
 
 		return new Fakemon({
 			species: {
@@ -111,13 +99,6 @@ export class SupabaseFakemonDataProvider implements FakemonDataProvider {
 
 		if (error) {
 			throw new FakemonDataProviderError("Could not verify fakemon.", error)
-		}
-
-		if (data > 0) {
-			await FakemonKeychain.add([{
-				readKey: fakemon.data.readKey,
-				writeKey: writeKey,
-			}])
 		}
 
 		return data > 0

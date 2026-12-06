@@ -12,6 +12,16 @@ import { stubEvolution } from "$lib/pokemon/evolution/test/stubs"
 import { waitForStore } from "$lib/test/store"
 import { TagList, TagsLocalStorage } from "$lib/poke5e/tags"
 import { FakemonKeychain } from "$lib/account"
+import { User } from "$lib/account/User"
+import type { Fakemon } from "$lib/fakemon"
+
+async function userHasFakemonOnKeychain(...fakemon: Fakemon[]) {
+	const user = await User.current()
+	await user.keychains.fakemon.add(fakemon.map((it) => ({
+		readKey: it.data.readKey,
+		writeKey: it.data.writeKey,
+	})))
+}
 
 let fakemonStore: FakemonStore
 
@@ -208,9 +218,10 @@ test("listing fakemon", async () => {
 		}).data,
 	})
 
-	await provider.add(eeveonDraft.data.species)
-	await provider.add(drakeonDraft.data.species)
-	await provider.add(aereonDraft.data.species)
+	const eeveon = await provider.add(eeveonDraft.data.species)
+	const drakeon = await provider.add(drakeonDraft.data.species)
+	const aereon = await provider.add(aereonDraft.data.species)
+	await userHasFakemonOnKeychain(eeveon, drakeon, aereon)
 
 	// when: we get the list
 	const listStore = await fakemonStore.all()
@@ -244,6 +255,10 @@ test("verifying access", async () => {
 	const storedValue = get(singleStore)
 	expect(storedValue.value.data.writeKey).toEqual(eeveon.data.writeKey)
 	expect(storedValue.update).toBeDefined()
+
+	// and: it is remembered in the user's keychain
+	const user = await User.current()
+	expect(user.keychains.fakemon.get(eeveon.data.readKey)?.writeKey).toEqual(eeveon.data.writeKey)
 })
 
 test("removal", async () => {
@@ -269,6 +284,42 @@ test("removal", async () => {
 	// then: it is no longer stored
 	const fromStorage = FakemonKeychain.get(eeveon.data.readKey)
 	expect(fromStorage).toBeUndefined()
+})
+
+test("listing leaves out fakemon that no longer exist", async () => {
+	// given: the user has a fakemon, and a key for one that doesn't exist
+	const drakeon = await provider.add(stubFakemon({
+		species: stubPokemonSpecies({
+			name: "Drakeon",
+		}).data,
+	}).data.species)
+
+	const user = await User.current()
+	await user.keychains.fakemon.add([{ readKey: "fake key" }])
+	await userHasFakemonOnKeychain(drakeon)
+
+	// when: we get the list
+	const listStore = await fakemonStore.all()
+	const listResult = await waitForStore(listStore, (value) => value.length >= 1)
+
+	// then: only the real one is there
+	expect(listResult.map((it) => it.data.species.name)).toEqual(["Drakeon"])
+})
+
+test("creating a fakemon remembers its keys", async () => {
+	const draft = stubFakemon({
+		species: stubPokemonSpecies({
+			name: "Eeveon",
+		}).data,
+	})
+
+	const created = await fakemonStore.new(draft.data.species)
+
+	const user = await User.current()
+	expect(user.keychains.fakemon.get(created.data.readKey)).toEqual({
+		readKey: created.data.readKey,
+		writeKey: created.data.writeKey,
+	})
 })
 
 test("getting all tags", async () => {
@@ -298,6 +349,7 @@ test("getting all tags", async () => {
 	await provider.update(eeveon)
 	await provider.update(drakeon)
 	await provider.update(wyrmish)
+	await userHasFakemonOnKeychain(eeveon, drakeon, wyrmish)
 
 	// load then in
 	get(await fakemonStore.all())

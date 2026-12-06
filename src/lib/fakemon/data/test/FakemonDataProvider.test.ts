@@ -49,49 +49,6 @@ test("no permission to update", async () => {
 	await expect(provider.update(received)).rejects.toThrow(FakemonPermissionError)
 })
 
-test("getAllKnown", async () => {
-	const drakeon = stubFakemon({
-		species: stubPokemonSpecies({
-			name: "Drakeon",
-		}).data,
-	})
-	const droideon = stubFakemon({
-		species: stubPokemonSpecies({
-			name: "Droideon",
-		}).data,
-	})
-
-	await provider.add(drakeon.data.species)
-	await provider.add(droideon.data.species)
-
-	const result = await provider.getAllKnown()
-	const resultNames = result.map((it) => it.data.species.name)
-
-	expect(resultNames).toHaveLength(2)
-	expect(resultNames).toContain("Drakeon")
-	expect(resultNames).toContain("Droideon")
-})
-
-test("getAllKnown, but one is invalid", async () => {
-	await FakemonKeychain.add([{
-		readKey: "fake key",
-	}])
-
-	const drakeon = stubFakemon({
-		species: stubPokemonSpecies({
-			name: "Drakeon",
-		}).data,
-	})
-
-	await provider.add(drakeon.data.species)
-
-	const result = await provider.getAllKnown()
-	const resultNames = result.map((it) => it.data.species.name)
-
-	expect(resultNames).toHaveLength(1)
-	expect(resultNames).toContain("Drakeon")
-})
-
 test("uploading new media", async () => {
 	const draft = stubFakemon({
 		species: stubPokemonSpecies({
@@ -200,6 +157,9 @@ test("tags", async () => {
 	})
 
 	const added = await provider.add(draft.data.species)
+
+	// getByReadKey still uses local tags unless the keychain has the write key
+	await FakemonKeychain.add([{ readKey: added.data.readKey, writeKey: added.data.writeKey }])
 
 	added.data.tags = TagList.add(added.data.tags, "eeveelution")
 	const didUpdate = await provider.update(added)
