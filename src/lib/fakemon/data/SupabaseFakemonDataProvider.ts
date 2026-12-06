@@ -40,9 +40,8 @@ export class SupabaseFakemonDataProvider implements FakemonDataProvider {
 
 				const fakemon = await rowToFakemon(data, this.getUserAssetResource)
 
-				const inStorage = FakemonKeychain.get(readKey)
-				fakemon.data.writeKey = inStorage?.writeKey
-				await FakemonKeychain.add([fakemon.data])
+				await FakemonKeychain.add([{ readKey }])
+				fakemon.data.writeKey = FakemonKeychain.get(readKey)?.writeKey
 
 				if (!fakemon.data.writeKey) {
 					fakemon.data.tags = TagsLocalStorage.get(fakemon.data.readKey)

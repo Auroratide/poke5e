@@ -6,6 +6,8 @@ import { createFakemonListStore, type FakemonListStore } from "./FakemonListStor
 import { provider as evoProvider } from "$lib/pokemon/evolution/data"
 import { TagList } from "$lib/poke5e/tags"
 import { FakemonKeychain } from "$lib/account"
+import { User } from "$lib/account/User"
+import { browser } from "$app/environment"
 
 export type StoredFakemon = Record<ReadKey, SingleStoredFakemon>
 
@@ -21,7 +23,7 @@ export interface FakemonStore {
 
 export function createStore(): FakemonStore {
 	const fakemonStore = writable<StoredFakemon>({})
-	const promises: Record<ReadKey, Promise<SingleFakemonStore | undefined>> = {}
+	let promises: Record<ReadKey, Promise<SingleFakemonStore | undefined>> = {}
 	let listPromise: Promise<FakemonListStore> = undefined
 
 	const getOne = (key: ReadKey) => {
@@ -115,6 +117,7 @@ export function createStore(): FakemonStore {
 		},
 
 		reset: async () => {
+			promises = {}
 			listPromise = undefined
 			fakemonStore.set({})
 		},
@@ -122,3 +125,15 @@ export function createStore(): FakemonStore {
 }
 
 export const fakemonStore = createStore()
+
+// Start over when the user changes
+if (browser) {
+	let previous: User | undefined = undefined
+	User.subscribe((user) => {
+		if (user == null) return
+		if (previous != null && previous !== user) {
+			fakemonStore.reset()
+		}
+		previous = user
+	})
+}

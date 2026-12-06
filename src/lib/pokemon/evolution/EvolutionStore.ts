@@ -8,6 +8,8 @@ import type { EvolutionWriteKeys } from "./data/EvolutionDataProvider"
 import { cachedReadable } from "$lib/utils/store"
 import { srdStore } from "$lib/site/stores"
 import { FakemonKeychain } from "$lib/account"
+import { User } from "$lib/account/User"
+import { browser } from "$app/environment"
 
 const fetchedCanonEvolutions = srdStore<EvolutionForest>((client) =>
 	client.evolutions.all()
@@ -45,6 +47,19 @@ export interface EvolutionStore {
 function createStore(): EvolutionStore {
 	const retrievedSpeciesStore = new Map<Data<SpeciesIdentifier>, Writable<boolean>>()
 	const allRetrieved = writable(false)
+
+	// all() fetches evolutions for the user's fakemon; a different user has
+	// different fakemon, so fetch again when the user changes
+	if (browser) {
+		let previous: User | undefined = undefined
+		User.subscribe((user) => {
+			if (user == null) return
+			if (previous != null && previous !== user) {
+				allRetrieved.set(false)
+			}
+			previous = user
+		})
+	}
 
 	const hasBeenRetrieved = (species: SpeciesIdentifier) => {
 		if (!retrievedSpeciesStore.has(species.data)) {
