@@ -77,7 +77,7 @@
 		{/if}
 	</span>
 </p>
-<InventoryList items={inventory} {editable} on:update={onChangeQuantity} />
+<InventoryList items={inventory} {editable} saveOrder={saveInventory} on:update={onChangeQuantity} />
 {#if editable && saveInventory != null}
 	<InventoryAdder items={inventory} saveItems={saveInventory} newStandardItem={addStandardItem} newCustomItem={addCustomItem} groupOrder={["pokeball", "medicine", "berry", "held item", "evolution"]} />
 {/if}

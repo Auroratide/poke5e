@@ -24,7 +24,7 @@
 
 {#if pokemon.items.length > 0 || editable && saveItems != null}
 	<h3>Held {#if pokemon.items.length === 1}Item{:else}Items{/if}</h3>
-	<InventoryList items={pokemon.items} />
+	<InventoryList items={pokemon.items} saveOrder={editable ? saveItems : undefined} />
 	{#if editable && saveItems != null}
 		<InventoryAdder items={pokemon.items} saveItems={saveItems} newStandardItem={addStandardItem} newCustomItem={addCustomItem} groupOrder={["berry", "held item", "evolution", "medicine", "pokeball"]} />
 	{/if}
