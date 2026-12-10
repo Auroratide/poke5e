@@ -24,6 +24,7 @@
 	import DmInfo from "./DmInfo.svelte"
 	import { TagList, TagListInfo } from "$lib/poke5e/tags"
 	import type { LearnedMove } from "$lib/moves/learned"
+	import type { HeldItem } from "../types"
 
 	const dispatch = createEventDispatcher()
 
@@ -32,6 +33,7 @@
 	export let species: PokemonSpecies
 	export let editable: boolean
 	export let pokemonTags: TagList
+	export let saveHeldItems: ((items: HeldItem[]) => Promise<void>) | undefined = undefined
 
 	$: hasImage = pokemon.avatar != null || species.media != null && species.media.hasAnyMedia()
 
@@ -117,7 +119,7 @@
 <section>
 	<h2>{m.abilitiesAndItems()}</h2>
 	<KnownAbilitiesInfo value={pokemon.abilities} />
-	<HeldItemsInfo {pokemon} />
+	<HeldItemsInfo {pokemon} {editable} saveItems={saveHeldItems} />
 </section>
 <SpeciesFormsInfo value={species.forms} />
 {#if pokemon.feats.length > 0}
