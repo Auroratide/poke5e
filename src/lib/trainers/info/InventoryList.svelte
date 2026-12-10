@@ -14,10 +14,12 @@
 		NumericResourceField,
 		type NumericChangeDetail,
 	} from "$lib/ui/forms"
+	import { SearchField } from "$lib/ui/forms"
 	import { Markdown } from "$lib/ui/rendering"
 	import { DragHandle } from "$lib/ui/elements"
 	import type { ReorderListChangeEventDetail } from "@auroratide/reorder-list/lib/events"
 	import * as list from "$lib/utils/list"
+	import { m } from "$lib/site/i18n"
 	const dispatch = createEventDispatcher()
 
 	export let items: TItem[]
@@ -25,6 +27,18 @@
 	export let saveOrder: ((items: TItem[]) => Promise<void>) | undefined = undefined
 
 	let savingOrder = false
+	let search = ""
+
+	$: searchableItems = items.flatMap((item) => {
+		const details = getItemDetails(item, $allItems)
+		return details == null ? [] : [{ item, details }]
+	})
+	const normalizeSearch = (value: string) =>
+		value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase()
+
+	$: filteredItems = searchableItems.filter(({ details }) =>
+		normalizeSearch(details.name).includes(normalizeSearch(search)),
+	)
 
 	const onChangeQuantity = (item: HeldItem) => (e: CustomEvent<NumericChangeDetail>) => {
 		dispatch("update", {
@@ -36,13 +50,13 @@
 	const onReorder = (e: CustomEvent<ReorderListChangeEventDetail>) => {
 		if (savingOrder || e.detail.oldIndex === e.detail.newIndex || saveOrder == null) return
 
-		const visibleItems = items.filter((item) => getItemDetails(item, $allItems) != null)
+		const visibleItems = filteredItems.map(({ item }) => item)
 		const reorderedVisible = list.reorderOne(visibleItems, e.detail.oldIndex, e.detail.newIndex)
-		let nextVisibleIndex = 0
-		const reorderedItems = items.map((item) => getItemDetails(item, $allItems) != null
-			? reorderedVisible[nextVisibleIndex++]
-			: item,
-		)
+		const reorderedItems = [...items]
+		filteredItems.forEach(({ item }, index) => {
+			const originalIndex = items.findIndex((it) => it.id === item.id)
+			reorderedItems[originalIndex] = reorderedVisible[index]
+		})
 
 		savingOrder = true
 		saveOrder(reorderedItems).finally(() => {
@@ -51,11 +65,10 @@
 	}
 </script>
 
+<SearchField id="inventory-search" label={m.search()} bind:value={search} matched={filteredItems.length} max={searchableItems.length} />
 {#if saveOrder != null}
-	<reorder-list class="inventory-list" on:commit={onReorder}>
-		{#each items as item (item.id)}
-			{@const details = getItemDetails(item, $allItems)}
-			{#if details != null}
+	<reorder-list class="inventory-list items-list" on:commit={onReorder}>
+		{#each filteredItems as { item, details } (item.id)}
 				<reorder-item class="inventory-item" class:saving={savingOrder}>
 					<li class:imaged={details.media.sprite != null} style:--img="url('{details.media.sprite}')">
 						{#if details.quantity != null}
@@ -77,14 +90,11 @@
 					</li>
 					<DragHandle inert={savingOrder} />
 				</reorder-item>
-			{/if}
 		{/each}
 	</reorder-list>
 {:else}
-<ul>
-	{#each items as item (item.id)}
-		{@const details = getItemDetails(item, $allItems)}
-		{#if details != null}
+<ul class="items-list">
+	{#each filteredItems as { item, details } (item.id)}
 			<li class:imaged={details.media.sprite != null} style:--img="url('{details.media.sprite}')">
 				{#if details.quantity != null}
 					<div>
@@ -103,12 +113,15 @@
 					<span class="description"><strong>{details.name}</strong>: <Markdown inline value={details.description ?? ""} /></span>
 				{/if}
 			</li>
-		{/if}
 	{/each}
 </ul>
 {/if}
 
 <style>
+	.items-list {
+		margin-block-start: 0.5em;
+	}
+
 	ul, .inventory-list {
 		font-size: var(--font-sz-venus);
 		padding: 0 0 0 1.625em;
