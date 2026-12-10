@@ -15,9 +15,7 @@
 	import type { InventoryItem } from "../types"
 	import { error } from "$lib/site/errors"
 	import { m } from "$lib/site/i18n"
-	import { InventoryEditor } from "$lib/items"
-	import { Button } from "$lib/ui/elements"
-	import { ActionArea } from "$lib/ui/forms"
+	import { InventoryAdder } from "$lib/items"
 
 	const dispatch = createEventDispatcher()
 
@@ -25,10 +23,6 @@
 	export let inventory: InventoryItem[]
 	export let editable: boolean
 	export let saveInventory: ((inventory: InventoryItem[]) => Promise<void>) | undefined = undefined
-
-	let showItemEditor = false
-	let itemsToAdd: InventoryItem[] = []
-	let savingItems = false
 
 	const addStandardItem = (id: string): InventoryItem => ({
 		id,
@@ -44,29 +38,6 @@
 		description: "",
 		quantity: 1,
 	})
-
-	const beginAddingItems = () => {
-		itemsToAdd = []
-		showItemEditor = true
-	}
-
-	const cancelAddingItems = () => {
-		itemsToAdd = []
-		showItemEditor = false
-	}
-
-	const saveNewItems = () => {
-		if (itemsToAdd.length === 0 || saveInventory == null) return
-
-		savingItems = true
-		saveInventory([...inventory, ...itemsToAdd]).then(() => {
-			cancelAddingItems()
-		}).catch(() => {
-			// The trainer updater reports persistence errors; keep the draft available for retry.
-		}).finally(() => {
-			savingItems = false
-		})
-	}
 
 	const onChangeMoney = (e: CustomEvent<NumericChangeDetail>) => {
 		dispatch("update", {
@@ -108,21 +79,10 @@
 </p>
 <InventoryList items={inventory} {editable} on:update={onChangeQuantity} />
 {#if editable && saveInventory != null}
-	{#if showItemEditor}
-		<div class="item-editor">
-			<InventoryEditor bind:values={itemsToAdd} disabled={savingItems} newStandardItem={addStandardItem} newCustomItem={addCustomItem} groupOrder={["pokeball", "medicine", "berry", "held item", "evolution"]} />
-			<ActionArea>
-				<Button on:click={cancelAddingItems} variant="subtle" disabled={savingItems}>{m.cancel()}</Button>
-				<Button on:click={saveNewItems} disabled={savingItems || itemsToAdd.length === 0}>{m.finish()}</Button>
-			</ActionArea>
-		</div>
-	{:else}
-		<Button on:click={beginAddingItems}>+ {m.addItem()}</Button>
-	{/if}
+	<InventoryAdder items={inventory} saveItems={saveInventory} newStandardItem={addStandardItem} newCustomItem={addCustomItem} groupOrder={["pokeball", "medicine", "berry", "held item", "evolution"]} />
 {/if}
 
 <style>
 	label { font-weight: bold; }
 	.row { display: flex; }
-	.item-editor { margin-block-start: 1em; }
 </style>
