@@ -13,6 +13,10 @@
 	import type { TransferCode } from "./pokemon-transfer"
 	import { ActionArea } from "$lib/ui/forms"
 	import { m } from "$lib/site/i18n"
+	import { Level } from "$lib/dnd/level"
+	import { LearnedMove } from "$lib/moves/learned"
+	import { MovesetGenerator } from "$lib/moves/MovesetGenerator"
+	import { MovesStore } from "$lib/moves/store"
 
 	export let trainer: TrainerStore
 	export let allSpecies: Readable<PokemonSpecies[]>
@@ -20,13 +24,25 @@
 	$: readKey = $trainer.info.readKey
 
 	let saving = false
-	const onSelect = (p: PokemonSpecies) => () => {
+	const onSelect = (p: PokemonSpecies) => async () => {
+		const update = $trainer.update
+		if (!update) return
+
 		saving = true
-		$trainer.update?.addToTeam(p).then(({ id }) => {
-			goto(Url.trainers(readKey, id))
-		}).catch(() => {
+		try {
+			const pokemon = await update.addToTeam(p)
+			const moves = MovesetGenerator.chooseMoves(p.moves, new Level(p.minLevel))
+				.map((moveId) => LearnedMove.create({
+					id: "",
+					moveId,
+					pp: $MovesStore.result?.find((move) => move.id === moveId)?.pp ?? 5,
+				}))
+
+			await update.moveset({ ...pokemon, moves })
+			goto(Url.trainers(readKey, pokemon.id))
+		} catch {
 			saving = false
-		})
+		}
 	}
 
 	let fakemon: Fakemon

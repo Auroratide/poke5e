@@ -30,6 +30,10 @@
 		values = values.filter((it) => it.id !== id)
 	}
 
+	const removeAllMoves = () => {
+		values = []
+	}
+
 	const addMove = () => {
 		const newMove = species?.moves?.data?.start?.[0] ?? "tackle"
 		const pp = $MovesStore.result?.find((it) => it.id === newMove)?.pp ?? 20
@@ -75,6 +79,9 @@
 	{#if FeatureToggles.MoveCustomization.isActive()}
 		<div>
 			<p><strong>Known Moves</strong></p>
+			{#if values.length > 0}
+				<Button variant="danger" on:click={removeAllMoves} {disabled}>Remove All Moves</Button>
+			{/if}
 			{#if values.length === 0}
 				<InstructionText>No known moves yet. Tap "Show Add Moves" below to reveal a list of moves you can learn. Use the "+" button to add the move!</InstructionText>
 			{/if}
@@ -135,6 +142,9 @@
 			/>
 			<hr />
 		{/each}
+		{#if values.length > 0}
+			<Button variant="danger" on:click={removeAllMoves} {disabled}>Remove All Moves</Button>
+		{/if}
 		<Button on:click={addMove}>{m.addMove()}</Button>
 	{/if}
 
