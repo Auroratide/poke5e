@@ -11,12 +11,13 @@
 	import {Url} from "$lib/site/url"
 	import SearchByTransferCode from "./pokemon-transfer/SearchByTransferCode.svelte"
 	import type {TransferCode} from "./pokemon-transfer"
-	import {ActionArea} from "$lib/ui/forms"
+	import {ActionArea, Fieldset, RadioFields} from "$lib/ui/forms"
 	import {m} from "$lib/site/i18n"
 	import {Level} from "$lib/dnd/level"
 	import {LearnedMove} from "$lib/moves/learned"
 	import {MovesetGenerator} from "$lib/moves/MovesetGenerator"
 	import {MovesStore} from "$lib/moves/store"
+	import {Nature} from "$lib/pokemon/nature"
 
 	export let trainer: TrainerStore
 	export let allSpecies: Readable<PokemonSpecies[]>
@@ -30,8 +31,14 @@
 
 		saving = true
 		try {
-			const pokemon = await update.addToTeam(p)
-			if (addMoves) {
+			let pokemon = await update.addToTeam(p)
+			const ability = p.abilities.chooseRandom()
+			if (selectedRandomizeOption === ThingsToRandomize.Everything) {
+				pokemon = {...pokemon, gender: p.gender.random(), abilities: ability ? [ability] : [], nature: Nature.random()}
+				await update.pokemon(pokemon)
+			}
+
+			if (selectedRandomizeOption === ThingsToRandomize.Moves || selectedRandomizeOption === ThingsToRandomize.Everything) {
 
 				const moves = MovesetGenerator.chooseMoves(p.moves, new Level(p.minLevel))
 					.map((moveId) => LearnedMove.create({
@@ -65,7 +72,24 @@
 		})
 	}
 
-	let addMoves: boolean = true
+	enum ThingsToRandomize {
+		Nothing = "nothing",
+		Moves = "moves",
+		Everything = "everything",
+	}
+
+	const randomizeOptions = [
+		ThingsToRandomize.Everything,
+		ThingsToRandomize.Moves,
+		ThingsToRandomize.Nothing,
+	].map((it) => ({
+		name: it,
+		value: it,
+	}))
+
+	let selectedRandomizeOption: ThingsToRandomize = ThingsToRandomize.Everything
+
+
 </script>
 
 <Title value="Add Pokemon"/>
@@ -75,8 +99,12 @@
 			<p>Start typing the pokemon's species, then select from the provided list.</p>
 			<div class="font-lg">
 				<SpeciesField label="Species" value="" name="species" allSpecies={$allSpecies} disabled={saving}
-				              on:change={(e) => onSelect(e.detail.species)()} explicitSubmit required/>
+							  on:change={(e) => onSelect(e.detail.species)()} explicitSubmit required/>
 			</div>
+			<p>Do you want to randomize anything? everything randomizes moves, gender, ability and nature.</p>
+			<Fieldset title="What to randomize" columns={4}>
+				<RadioFields label="{m.gender()}" bind:checked={selectedRandomizeOption} values={randomizeOptions} />
+			</Fieldset>
 		</section>
 		<section>
 			<h2>Fakémon ID</h2>
@@ -88,15 +116,6 @@
 						<Button on:click={onSelect(fakemon.species)}>{fakemon.species.data.name}</Button>
 					</p>
 				{/if}
-			</div>
-		</section>
-		<section>
-			<h2>Automatically add moves?</h2>
-			<p>When adding a pokemon, you can choose to automatically add moves based on the pokemon's level and
-				learnset.</p>
-			<div class="checkbox-field">
-				<input value={addMoves} bind:checked={addMoves} defaultChecked={addMoves} type="checkbox" name="add-moves" disabled={saving}/>
-				<label for="add-moves" class="cap">Add moves automatically</label>
 			</div>
 		</section>
 		<section>
@@ -123,86 +142,6 @@
 	.min-height {
 		min-block-size: 3em;
 	}
-	.checkbox-field {
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		gap: 0.5em;
-	}
 
-	input {
-		--w: 0.5em;
-		--h: 0.2em;
-		--r2: 1.4142;
-		--x0: 0.5em;
-		--y0: 0.667em;
-		--dur: 0.05s;
 
-		font-size: 1em;
-		appearance: none;
-		inline-size: 1.125em;
-		block-size: 1.125em;
-		vertical-align: middle;
-		position: relative;
-		background: var(--skin-input-bg);
-		transition: background-color calc(2 * var(--dur)) ease-in-out;
-	}
-
-	input:disabled { opacity: 0.5; }
-
-	input::before,
-	input::after {
-		content: "";
-		position: absolute;
-		inset: 0;
-		display: block;
-		background: var(--skin-bg-text);
-		width: var(--w);
-		height: var(--h);
-		transform-origin: center left;
-		transition: transform var(--dur)
-	}
-
-	input::before {
-		--translation: calc((var(--w) - var(--h) / 2) / 1.4142);
-		transform:
-			translate(calc(var(--x0) - var(--translation)), calc(var(--y0) - var(--translation)))
-			rotate(45deg)
-			scaleX(0);
-		transition-timing-function: ease-in;
-		transition-delay: var(--dur);
-	}
-
-	input::after {
-		--translation: calc(var(--h) / 2.8284);
-		transform:
-			translate(calc(var(--x0) - var(--translation)), calc(var(--y0) + var(--translation)))
-			rotate(-45deg)
-			scaleX(0);
-		transition-timing-function: ease-out;
-		transition-delay: 0s;
-	}
-
-	input:checked {
-		background: var(--skin-bg);
-	} input:checked + label {
-		  font-weight: bold;
-		  letter-spacing: -0.04em;
-	  }
-
-	input:checked::before {
-		transition-delay: 0s;
-		transform:
-			translate(calc(var(--x0) - var(--translation)), calc(var(--y0) - var(--translation)))
-			rotate(45deg)
-			scaleX(1);
-	}
-
-	input:checked::after {
-		transition-delay: var(--dur);
-		transform:
-			translate(calc(var(--x0) - var(--translation)), calc(var(--y0) + var(--translation)))
-			rotate(-45deg)
-			scaleX(1.5);
-	}
 </style>
