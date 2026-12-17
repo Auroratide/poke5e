@@ -4,7 +4,6 @@ import type { StoredFakemon } from "./FakemonStore"
 import { FakemonStoreUpdater } from "./FakemonUpdater"
 import { provider } from "../data"
 import { FakemonTags } from "./FakemonTags"
-import { FakemonKeychain } from "$lib/account"
 import { User } from "$lib/account/User"
 
 export type SingleStoredFakemon = {
@@ -67,7 +66,8 @@ export function createSingleFakemonStore(storedFakemon: SingleStoredFakemon, fak
 				return rest
 			})
 
-			await FakemonKeychain.remove(storedFakemon.value.data.readKey)
+			const user = await User.current()
+			await user.keychains.fakemon.remove(storedFakemon.value.data.readKey)
 		},
 	}
 }

@@ -11,7 +11,6 @@ import { SpeciesMedia } from "$lib/poke5e/species/media"
 import { stubEvolution } from "$lib/pokemon/evolution/test/stubs"
 import { waitForStore } from "$lib/test/store"
 import { TagList, TagsLocalStorage } from "$lib/poke5e/tags"
-import { FakemonKeychain } from "$lib/account"
 import { User } from "$lib/account/User"
 import type { Fakemon } from "$lib/fakemon"
 
@@ -159,8 +158,9 @@ test("fakemon has evolutions", async () => {
 	const stageTwo = await provider.add(stageTwoDraft.data.species)
 
 	// and: we've never fetched these fakemon before
-	await FakemonKeychain.remove(stageOne.data.readKey)
-	await FakemonKeychain.remove(stageTwo.data.readKey)
+	const user = await User.current()
+	await user.keychains.fakemon.remove(stageOne.data.readKey)
+	await user.keychains.fakemon.remove(stageTwo.data.readKey)
 
 	// and: they have an evolution between them
 	const evoDraft = stubEvolution({
@@ -300,7 +300,8 @@ test("verifying access", async () => {
 	})
 
 	const eeveon = await provider.add(draft.data.species)
-	await FakemonKeychain.remove(eeveon.data.readKey) // remove the write key
+	const user = await User.current()
+	await user.keychains.fakemon.remove(eeveon.data.readKey) // remove the write key
 
 	// when: access is verified
 	const singleStore = await fakemonStore.get(eeveon.data.readKey)
@@ -316,7 +317,6 @@ test("verifying access", async () => {
 	expect(storedValue.update).toBeDefined()
 
 	// and: it is remembered in the user's keychain
-	const user = await User.current()
 	expect(user.keychains.fakemon.get(eeveon.data.readKey)?.writeKey).toEqual(eeveon.data.writeKey)
 })
 
@@ -341,7 +341,8 @@ test("removal", async () => {
 	expect(keys).not.toContain(eeveon.data.readKey)
 
 	// then: it is no longer stored
-	const fromStorage = FakemonKeychain.get(eeveon.data.readKey)
+	const user = await User.current()
+	const fromStorage = user.keychains.fakemon.get(eeveon.data.readKey)
 	expect(fromStorage).toBeUndefined()
 })
 
@@ -455,7 +456,8 @@ test("updating tags on fakemon you do not own", async () => {
 	})
 
 	const addedResult = await fakemonStore.new(draft.data.species)
-	await FakemonKeychain.remove(addedResult.data.readKey) // REMOVE WRITE KEY
+	const user = await User.current()
+	await user.keychains.fakemon.remove(addedResult.data.readKey) // REMOVE WRITE KEY
 
 	const singleStore = await fakemonStore.get(addedResult.data.readKey)
 	const storedValue = get(singleStore)

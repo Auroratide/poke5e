@@ -11,7 +11,7 @@ import { stubPokemonSpecies } from "$lib/poke5e/species/test/stubs"
 import { EvolutionForest } from "../EvolutionForest"
 import { tmpEvolutionId } from "../Evolution"
 import { ApiStub } from "$lib/test/ApiStub"
-import { FakemonKeychain } from "$lib/account"
+import { User } from "$lib/account/User"
 
 beforeEach(async () => {
 	const eeveeToFlareon = stubEvolutionJson({
@@ -171,7 +171,8 @@ test("getting all locally registered fakemon evolutions", async () => {
 		to: terreon.data.writeKey,
 	})
 
-	await FakemonKeychain.add([terreon.data])
+	const user = await User.current()
+	await user.keychains.fakemon.add([terreon.data])
 
 	// when
 	const storedValue = await waitForAll()

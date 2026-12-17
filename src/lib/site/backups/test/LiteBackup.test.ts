@@ -3,7 +3,7 @@ import { test, expect, beforeEach, describe } from "vitest"
 import { LiteBackup } from "../LiteBackup"
 import { BackupError } from "../BackupError"
 import { FakemonLocalKeychain } from "$lib/account/FakemonLocalKeychain"
-import { FakemonKeychain } from "$lib/account"
+import { User } from "$lib/account/User"
 
 beforeEach(() => {
 	localStorage.clear()
@@ -11,12 +11,13 @@ beforeEach(() => {
 
 test("records fakemon and trainers", async () => {
 	// given: data in storage
-	await FakemonKeychain.add([{
+	const user = await User.current()
+	await user.keychains.fakemon.add([{
 		readKey: "fr1",
 		writeKey: "fw1",
 	}])
 
-	await FakemonKeychain.add([{
+	await user.keychains.fakemon.add([{
 		readKey: "fr2",
 	}])
 
@@ -58,7 +59,8 @@ test("nothing is in storage", async () => {
 
 test("existing records are not overwritten", async () => {
 	// given: a backup
-	await FakemonKeychain.add([{
+	const user = await User.current()
+	await user.keychains.fakemon.add([{
 		readKey: "fr1",
 		writeKey: "fw1",
 	}])
@@ -71,7 +73,7 @@ test("existing records are not overwritten", async () => {
 	localStorage.clear()
 
 	// and: fakemon/trainers in storage
-	await FakemonKeychain.add([{
+	await user.keychains.fakemon.add([{
 		readKey: "fr2",
 	}])
 	TrainerLocalStorage.addReadKey("tr2")

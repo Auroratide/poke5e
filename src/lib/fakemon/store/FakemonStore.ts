@@ -1,11 +1,10 @@
-import { derived, writable, type Readable } from "svelte/store"
+import { derived, get, writable, type Readable } from "svelte/store"
 import type { DraftFakemon, Fakemon, ReadKey, WriteKey } from "../Fakemon"
 import { createSingleFakemonStore, createStoredFakemon, type SingleFakemonStore, type SingleStoredFakemon } from "./SingleFakemonStore"
 import { provider } from "../data"
 import { createFakemonListStore, type FakemonListStore } from "./FakemonListStore"
 import { provider as evoProvider } from "$lib/pokemon/evolution/data"
 import { TagList, TagsLocalStorage } from "$lib/poke5e/tags"
-import { FakemonKeychain } from "$lib/account"
 import { User } from "$lib/account/User"
 
 export type StoredFakemon = Record<ReadKey, SingleStoredFakemon>
@@ -30,7 +29,8 @@ export function createStore(): FakemonStore {
 		const fakemon = await provider.getByReadKey(readKey)
 		if (fakemon == null) return undefined
 
-		const keychain = (await User.current()).keychains.fakemon
+		const user = await User.current()
+		const keychain = user.keychains.fakemon
 		await keychain.add([{ readKey }]) // also waits for the keychain to be ready, so get() below is accurate
 		fakemon.data.writeKey = keychain.get(readKey)?.writeKey
 
@@ -139,7 +139,7 @@ export function createStore(): FakemonStore {
 		},
 
 		getWriteKey: (key: ReadKey): WriteKey | undefined => {
-			return FakemonKeychain.get(key)?.writeKey
+			return get(User)?.keychains.fakemon.get(key)?.writeKey
 		},
 		
 		invalidateList: () => {

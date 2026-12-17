@@ -7,7 +7,7 @@ import { BackupError } from "./BackupError"
 import { fakemonStore } from "$lib/fakemon/store"
 import { trainers } from "$lib/trainers/trainers"
 import { FakemonLocalKeychain } from "$lib/account/FakemonLocalKeychain"
-import { FakemonKeychain } from "$lib/account"
+import { User } from "$lib/account/User"
 
 export type LiteBackup = {
 	$schema: string,
@@ -78,7 +78,8 @@ async function restoreBackup(blob: Blob): Promise<{
 	}
 
 	if (validate(backup)) {
-		await FakemonKeychain.add(backup.fakemon)
+		const user = await User.current()
+		await user.keychains.fakemon.add(backup.fakemon)
 
 		backup.trainers.map((it) => {
 			TrainerLocalStorage.addReadKey(it.readKey)

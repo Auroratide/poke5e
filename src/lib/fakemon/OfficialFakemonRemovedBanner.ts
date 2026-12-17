@@ -3,7 +3,7 @@ import { writable } from "svelte/store"
 import { goto } from "$app/navigation"
 import { Url } from "$lib/site/url"
 import { fakemonStore } from "./store"
-import { FakemonKeychain } from "$lib/account"
+import { User } from "$lib/account/User"
 import { error } from "$lib/site/errors"
 
 const key = "OfficialFakemonRemovedBanner"
@@ -24,8 +24,9 @@ if (browser) {
  * Note: These values only work in production. They'll fail silently in
  * local environment.
  */
-function initializeOriginalOfficialFakemon() {
-	return FakemonKeychain.add([
+async function initializeOriginalOfficialFakemon() {
+	const user = await User.current()
+	return user.keychains.fakemon.add([
 		// Brawleon
 		{
 			// id: "f5d3c413-13ab-46b4-baac-cb6a9456569d",

@@ -7,7 +7,6 @@ import type { Data } from "$lib/DataClass"
 import type { EvolutionWriteKeys } from "./data/EvolutionDataProvider"
 import { cachedReadable } from "$lib/utils/store"
 import { srdStore } from "$lib/site/stores"
-import { FakemonKeychain } from "$lib/account"
 import { User } from "$lib/account/User"
 
 const fetchedCanonEvolutions = srdStore<EvolutionForest>((client) =>
@@ -98,7 +97,7 @@ function createStore(): EvolutionStore {
 				if (forest == null) return undefined
 
 				if (!hasBeenRetrieved) {
-					FakemonKeychain.list().then((list) => {
+					User.current().then((user) => user.keychains.fakemon.list()).then((list) => {
 						return Promise.all(list.map((info) => {
 							const species = SpeciesIdentifier.fromFakemonReadKey(info.readKey)
 
