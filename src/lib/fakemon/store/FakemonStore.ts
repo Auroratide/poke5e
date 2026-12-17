@@ -4,7 +4,7 @@ import { createSingleFakemonStore, createStoredFakemon, type SingleFakemonStore,
 import { provider } from "../data"
 import { createFakemonListStore, type FakemonListStore } from "./FakemonListStore"
 import { provider as evoProvider } from "$lib/pokemon/evolution/data"
-import { TagList } from "$lib/poke5e/tags"
+import { TagList, TagsLocalStorage } from "$lib/poke5e/tags"
 import { FakemonKeychain } from "$lib/account"
 import { User } from "$lib/account/User"
 
@@ -25,18 +25,34 @@ export function createStore(): FakemonStore {
 	let promises: Record<ReadKey, Promise<SingleFakemonStore | undefined>> = {}
 	let listPromise: Promise<FakemonListStore> = undefined
 
+	// is the user has never seen this fakemon before, add it to their keychain
+	const getForUser = async (readKey: ReadKey): Promise<Fakemon | undefined> => {
+		const fakemon = await provider.getByReadKey(readKey)
+		if (fakemon == null) return undefined
+
+		const keychain = (await User.current()).keychains.fakemon
+		await keychain.add([{ readKey }]) // also waits for the keychain to be ready, so get() below is accurate
+		fakemon.data.writeKey = keychain.get(readKey)?.writeKey
+
+		if (!fakemon.data.writeKey) {
+			fakemon.data.tags = TagsLocalStorage.get(readKey)
+		}
+
+		return fakemon
+	}
+
 	const getAllKnownForUser = async (): Promise<Fakemon[]> => {
 		const user = await User.current()
 		const keys = await user.keychains.fakemon.list()
 
-		const fakemon = await Promise.all(keys.map((it) => provider.getByReadKey(it.readKey)))
+		const fakemon = await Promise.all(keys.map((it) => getForUser(it.readKey)))
 		return fakemon.filter((it) => it != null)
 	}
 
 	const getOne = (key: ReadKey) => {
 		if (promises[key] != null) return
 
-		promises[key] = provider.getByReadKey(key).then((fakemon) => {
+		promises[key] = getForUser(key).then((fakemon) => {
 			if (fakemon == null) return undefined
 
 			const store = createStoredFakemon(fakemon, fakemonStore)
@@ -53,7 +69,7 @@ export function createStore(): FakemonStore {
 	return {
 		get: async (key: ReadKey): Promise<SingleFakemonStore> => {
 			if (promises[key] == null) {
-				promises[key] = provider.getByReadKey(key).then((fakemon) => {
+				promises[key] = getForUser(key).then((fakemon) => {
 					if (fakemon == null) return undefined
 
 					evoProvider.get(fakemon.species.id).then((evos) => {

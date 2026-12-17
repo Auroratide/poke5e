@@ -82,6 +82,65 @@ test("store remembers", async () => {
 	expect(getFakemon).toBeCalledTimes(1)
 })
 
+test("getting a fakemon puts it in the user's list", async () => {
+	// given: a fakemon the user has never seen
+	const eeveon = await provider.add(stubFakemon({
+		species: stubPokemonSpecies({
+			name: "Eeveon",
+		}).data,
+	}).data.species)
+
+	// when: it is fetched
+	await fakemonStore.get(eeveon.data.readKey)
+
+	// then: it is in their keychain, without the write key they never had
+	const user = await User.current()
+	expect(user.keychains.fakemon.get(eeveon.data.readKey)).toEqual({
+		readKey: eeveon.data.readKey,
+	})
+})
+
+test("getting a fakemon the user can edit includes its write key", async () => {
+	// given: the user has a fakemon with its write key
+	const eeveon = await provider.add(stubFakemon({
+		species: stubPokemonSpecies({
+			name: "Eeveon",
+		}).data,
+	}).data.species)
+	await userHasFakemonOnKeychain(eeveon)
+
+	// when: it is fetched
+	const singleStore = await fakemonStore.get(eeveon.data.readKey)
+
+	// then: it can be edited
+	const storedValue = get(singleStore)
+	expect(storedValue.value.data.writeKey).toEqual(eeveon.data.writeKey)
+	expect(storedValue.update).toBeDefined()
+})
+
+test("fakemon the user cannot edit use tags stored on this device", async () => {
+	// given: a fakemon with tags on the server
+	const draft = stubFakemon({
+		species: stubPokemonSpecies({
+			name: "Droideon",
+		}).data,
+		tags: TagList.empty(),
+	})
+
+	const added = await provider.add(draft.data.species)
+	added.data.tags = TagList.add(added.data.tags, "eeveelution")
+	await provider.update(added)
+
+	// and: the user can't edit it, but has tagged it on this device
+	TagsLocalStorage.set(added.data.readKey, TagList.from(["locally stored"]))
+
+	// when: it is fetched
+	const singleStore = await fakemonStore.get(added.data.readKey)
+
+	// then: it has the tags from this device
+	expect(get(singleStore).value.tags).toEqual(TagList.from(["locally stored"]))
+})
+
 test("fakemon has evolutions", async () => {
 	// given: a fakemon in the db
 	const stageOneDraft = stubFakemon({

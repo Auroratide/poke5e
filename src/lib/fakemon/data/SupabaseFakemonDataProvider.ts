@@ -11,8 +11,7 @@ import type { ImageInputValue } from "$lib/ui/forms"
 import { SpeciesMedia, type SpeciesMediaTypeAttribution, type UploadedMedia } from "$lib/poke5e/species/media"
 import { SpeciesIdentifier } from "$lib/poke5e/species"
 import { Ability } from "$lib/pokemon/ability"
-import { TagList, TagsLocalStorage } from "$lib/poke5e/tags"
-import { FakemonKeychain } from "$lib/account"
+import { TagList } from "$lib/poke5e/tags"
 
 export class SupabaseFakemonDataProvider implements FakemonDataProvider {
 	constructor(
@@ -28,16 +27,7 @@ export class SupabaseFakemonDataProvider implements FakemonDataProvider {
 
 				if (!data) return undefined
 
-				const fakemon = await rowToFakemon(data, this.getUserAssetResource)
-
-				await FakemonKeychain.add([{ readKey }])
-				fakemon.data.writeKey = FakemonKeychain.get(readKey)?.writeKey
-
-				if (!fakemon.data.writeKey) {
-					fakemon.data.tags = TagsLocalStorage.get(fakemon.data.readKey)
-				}
-
-				return fakemon
+				return rowToFakemon(data, this.getUserAssetResource)
 			})
 	}
 
