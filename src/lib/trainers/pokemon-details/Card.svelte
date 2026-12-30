@@ -2,7 +2,7 @@
 	import { WithSpecies } from "$lib/poke5e/species"
 	import { Card } from "$lib/ui/page"
 	import { TypeTag } from "$lib/pokemon/types"
-	import type { PokemonId, TrainerPokemon } from "$lib/trainers/types"
+	import type { HeldItem, PokemonId, TrainerPokemon } from "$lib/trainers/types"
 	import type { TrainerStore } from "../trainers"
 	import Info from "./Info.svelte"
 	import RequirePokemon from "./RequirePokemon.svelte"
@@ -36,6 +36,16 @@
 		})
 	}
 
+	const onSaveHeldItems = (items: HeldItem[]) => {
+		const update = $trainer.update
+		if (!update || !pokemon) throw new Error("Cannot add held items without trainer edit access.")
+
+		return update.heldItems({
+			...pokemon,
+			items,
+		})
+	}
+
 	const onUpdateTags = (e: CustomEvent<TrainerPokemon>) => {
 		$trainer.tags.pokemon(e.detail)
 	}
@@ -46,7 +56,7 @@
 		<WithSpecies let:species ids={[pokemon?.pokemonId]}>
 			<Card title={pokemon.nickname} dismissToHref="{Url.trainers($trainer.info.readKey, undefined, PageAction.fullList)}">
 				<TypeTag slot="header-extra" type={pokemon.type.data} />
-				<Info trainer={$trainer.info} {pokemon} {species} editable={canEdit} {pokemonTags} on:update-health={onUpdateHealth} on:update-pp={onUpdatePp} on:update-bond={onUpdateBond} on:update-tags={onUpdateTags} />
+				<Info trainer={$trainer.info} {pokemon} {species} editable={canEdit} {pokemonTags} saveHeldItems={canEdit ? onSaveHeldItems : undefined} on:update-health={onUpdateHealth} on:update-pp={onUpdatePp} on:update-bond={onUpdateBond} on:update-tags={onUpdateTags} />
 				{#if canEdit}
 					<TrainerPokemonActions {trainer} {species} {pokemon} />
 				{/if}

@@ -26,6 +26,7 @@
 
 	export let trainer: Trainer
 	export let editable: boolean
+	export let saveInventory: ((inventory: InventoryItem[]) => Promise<void>) | undefined = undefined
 
 	$: hasImage = trainer.avatar != null
 	$: trainerHitDiceSize = $getTrainerHitDice(trainer.customHitDiceSize)
@@ -100,7 +101,7 @@
 	</section>
 {/if}
 <section>
-	<InventoryInfo money={trainer.money} inventory={trainer.inventory} {editable} on:update={onUpdateMoney} on:update-item={onUpdateItem} />
+	<InventoryInfo money={trainer.money} inventory={trainer.inventory} {editable} {saveInventory} on:update={onUpdateMoney} on:update-item={onUpdateItem} />
 </section>
 {#if trainer.description}
 	<section>

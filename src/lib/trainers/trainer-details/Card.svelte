@@ -26,6 +26,16 @@
 		})
 	}
 
+	const onSaveInventory = (inventory: InventoryItem[]) => {
+		const update = $trainer.update
+		if (!update) throw new Error("Cannot add inventory items without trainer edit access.")
+
+		return update.inventory({
+			...$trainer.info,
+			inventory,
+		})
+	}
+
 	const onUpdateTags = (e: CustomEvent<TrainerInfo>) => {
 		$trainer.tags.trainer(e.detail)
 	}
@@ -36,7 +46,7 @@
 	<div slot="header-extra" style:padding-inline-end="0.5em">
 		<Level value={$trainer.info.level.data} />
 	</div>
-	<Info trainer={$trainer.info} editable={canEdit} on:update={onUpdate} on:update-item={onUpdateItem} on:update-tags={onUpdateTags} />
+	<Info trainer={$trainer.info} editable={canEdit} saveInventory={canEdit ? onSaveInventory : undefined} on:update={onUpdate} on:update-item={onUpdateItem} on:update-tags={onUpdateTags} />
 	<ActionArea>
 		<Button href="{Url.trainers($trainer.info.readKey, undefined, PageAction.removeTrainer)}" variant="danger">{m.remove()}</Button>
 		{#if $trainer.info.level.isBelowMax() && $trainer.update}

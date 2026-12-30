@@ -15,12 +15,29 @@
 	import type { InventoryItem } from "../types"
 	import { error } from "$lib/site/errors"
 	import { m } from "$lib/site/i18n"
+	import { InventoryAdder } from "$lib/items"
 
 	const dispatch = createEventDispatcher()
 
 	export let money: number
 	export let inventory: InventoryItem[]
 	export let editable: boolean
+	export let saveInventory: ((inventory: InventoryItem[]) => Promise<void>) | undefined = undefined
+
+	const addStandardItem = (id: string): InventoryItem => ({
+		id,
+		type: "standard",
+		itemId: "poke-ball",
+		quantity: 1,
+	})
+
+	const addCustomItem = (id: string): InventoryItem => ({
+		id,
+		type: "custom",
+		name: "",
+		description: "",
+		quantity: 1,
+	})
 
 	const onChangeMoney = (e: CustomEvent<NumericChangeDetail>) => {
 		dispatch("update", {
@@ -60,7 +77,10 @@
 		{/if}
 	</span>
 </p>
-<InventoryList items={inventory} {editable} on:update={onChangeQuantity} />
+<InventoryList items={inventory} {editable} saveOrder={saveInventory} on:update={onChangeQuantity} />
+{#if editable && saveInventory != null}
+	<InventoryAdder items={inventory} saveItems={saveInventory} newStandardItem={addStandardItem} newCustomItem={addCustomItem} groupOrder={["pokeball", "medicine", "berry", "held item", "evolution"]} />
+{/if}
 
 <style>
 	label { font-weight: bold; }

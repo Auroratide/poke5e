@@ -5,7 +5,7 @@
 	}
 </script>
 
-<script lang="ts">
+<script lang="ts" generics="TItem extends HeldItem & MaybeQuantity">
 	import { createEventDispatcher } from "svelte"
 	import { getItemDetails } from "$lib/pokemon/held-items"
 	import type { HeldItem, MaybeQuantity } from "../types"
@@ -14,11 +14,31 @@
 		NumericResourceField,
 		type NumericChangeDetail,
 	} from "$lib/ui/forms"
+	import { SearchField } from "$lib/ui/forms"
 	import { Markdown } from "$lib/ui/rendering"
+	import { DragHandle } from "$lib/ui/elements"
+	import type { ReorderListChangeEventDetail } from "@auroratide/reorder-list/lib/events"
+	import * as list from "$lib/utils/list"
+	import { m } from "$lib/site/i18n"
 	const dispatch = createEventDispatcher()
 
-	export let items: (HeldItem & MaybeQuantity)[]
+	export let items: TItem[]
 	export let editable: boolean = false
+	export let saveOrder: ((items: TItem[]) => Promise<void>) | undefined = undefined
+
+	let savingOrder = false
+	let search = ""
+
+	$: searchableItems = items.flatMap((item) => {
+		const details = getItemDetails(item, $allItems)
+		return details == null ? [] : [{ item, details }]
+	})
+	const normalizeSearch = (value: string) =>
+		value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase()
+
+	$: filteredItems = searchableItems.filter(({ details }) =>
+		normalizeSearch(details.name).includes(normalizeSearch(search)),
+	)
 
 	const onChangeQuantity = (item: HeldItem) => (e: CustomEvent<NumericChangeDetail>) => {
 		dispatch("update", {
@@ -26,12 +46,55 @@
 			quantity: e.detail.value,
 		} as UpdateQuantityDetail)
 	}
+
+	const onReorder = (e: CustomEvent<ReorderListChangeEventDetail>) => {
+		if (savingOrder || e.detail.oldIndex === e.detail.newIndex || saveOrder == null) return
+
+		const visibleItems = filteredItems.map(({ item }) => item)
+		const reorderedVisible = list.reorderOne(visibleItems, e.detail.oldIndex, e.detail.newIndex)
+		const reorderedItems = [...items]
+		filteredItems.forEach(({ item }, index) => {
+			const originalIndex = items.findIndex((it) => it.id === item.id)
+			reorderedItems[originalIndex] = reorderedVisible[index]
+		})
+
+		savingOrder = true
+		saveOrder(reorderedItems).finally(() => {
+			savingOrder = false
+		})
+	}
 </script>
 
-<ul>
-	{#each items as item (item.id)}
-		{@const details = getItemDetails(item, $allItems)}
-		{#if details != null}
+<SearchField id="inventory-search" label={m.search()} bind:value={search} matched={filteredItems.length} max={searchableItems.length} />
+{#if saveOrder != null}
+	<reorder-list class="inventory-list items-list" on:commit={onReorder}>
+		{#each filteredItems as { item, details } (item.id)}
+				<reorder-item class="inventory-item" class:saving={savingOrder}>
+					<li class:imaged={details.media.sprite != null} style:--img="url('{details.media.sprite}')">
+						{#if details.quantity != null}
+							<div>
+								<strong>{details.name}</strong>
+								<span class="editable-quantity">
+									<label for="quantity-{details.id}" aria-label="Quantity">&times;</label>
+									{#if editable}
+										<NumericResourceField id="quantity-{details.id}" value={details.quantity} on:change={onChangeQuantity(item)} />
+									{:else}
+										<span>{details.quantity}</span>
+									{/if}
+								</span>
+								<div class="description"><Markdown inline value={details.description ?? ""} /></div>
+							</div>
+						{:else}
+							<span class="description"><strong>{details.name}</strong>: <Markdown inline value={details.description ?? ""} /></span>
+						{/if}
+					</li>
+					<DragHandle inert={savingOrder} />
+				</reorder-item>
+		{/each}
+	</reorder-list>
+{:else}
+<ul class="items-list">
+	{#each filteredItems as { item, details } (item.id)}
 			<li class:imaged={details.media.sprite != null} style:--img="url('{details.media.sprite}')">
 				{#if details.quantity != null}
 					<div>
@@ -50,20 +113,37 @@
 					<span class="description"><strong>{details.name}</strong>: <Markdown inline value={details.description ?? ""} /></span>
 				{/if}
 			</li>
-		{/if}
 	{/each}
 </ul>
+{/if}
 
 <style>
-	ul {
+	.items-list {
+		margin-block-start: 0.5em;
+	}
+
+	ul, .inventory-list {
 		font-size: var(--font-sz-venus);
 		padding: 0 0 0 1.625em;
 		list-style: none;
 	}
 
-	ul li {
+	ul li, .inventory-item li {
 		margin-block-end: 0.75em;
 		position: relative;
+	}
+
+	.inventory-item {
+		display: flex;
+		align-items: center;
+	}
+
+	.inventory-item li {
+		flex: 1;
+	}
+
+	.inventory-item.saving {
+		opacity: 0.5;
 	}
 
 	.imaged::before {
