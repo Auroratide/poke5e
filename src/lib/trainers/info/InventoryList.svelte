@@ -20,6 +20,7 @@
 	import type { ReorderListChangeEventDetail } from "@auroratide/reorder-list/lib/events"
 	import * as list from "$lib/utils/list"
 	import { m } from "$lib/site/i18n"
+	import { FeatureToggles } from "$lib/site/FeatureToggles"
 	const dispatch = createEventDispatcher()
 
 	export let items: TItem[]
@@ -65,7 +66,9 @@
 	}
 </script>
 
-<SearchField id="inventory-search" label={m.search()} bind:value={search} matched={filteredItems.length} max={searchableItems.length} />
+{#if FeatureToggles.InventoryManager.isActive()}
+	<SearchField id="inventory-search" label={m.search()} bind:value={search} matched={filteredItems.length} max={searchableItems.length} />
+{/if}
 {#if saveOrder != null}
 	<reorder-list class="inventory-list items-list" on:commit={onReorder}>
 		{#each filteredItems as { item, details } (item.id)}
@@ -93,7 +96,7 @@
 		{/each}
 	</reorder-list>
 {:else}
-<ul class="items-list">
+<ul class:items-list={FeatureToggles.InventoryManager.isActive()}>
 	{#each filteredItems as { item, details } (item.id)}
 			<li class:imaged={details.media.sprite != null} style:--img="url('{details.media.sprite}')">
 				{#if details.quantity != null}

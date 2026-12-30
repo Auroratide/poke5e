@@ -4,6 +4,7 @@
 	import { TypeTag } from "$lib/pokemon/types"
 	import type { HeldItem, PokemonId, TrainerPokemon } from "$lib/trainers/types"
 	import type { TrainerStore } from "../trainers"
+	import { FeatureToggles } from "$lib/site/FeatureToggles"
 	import Info from "./Info.svelte"
 	import RequirePokemon from "./RequirePokemon.svelte"
 	import TrainerPokemonActions from "./TrainerPokemonActions.svelte"
@@ -56,7 +57,7 @@
 		<WithSpecies let:species ids={[pokemon?.pokemonId]}>
 			<Card title={pokemon.nickname} dismissToHref="{Url.trainers($trainer.info.readKey, undefined, PageAction.fullList)}">
 				<TypeTag slot="header-extra" type={pokemon.type.data} />
-				<Info trainer={$trainer.info} {pokemon} {species} editable={canEdit} {pokemonTags} saveHeldItems={canEdit ? onSaveHeldItems : undefined} on:update-health={onUpdateHealth} on:update-pp={onUpdatePp} on:update-bond={onUpdateBond} on:update-tags={onUpdateTags} />
+				<Info trainer={$trainer.info} {pokemon} {species} editable={canEdit} {pokemonTags} saveHeldItems={canEdit && FeatureToggles.InventoryManager.isActive() ? onSaveHeldItems : undefined} on:update-health={onUpdateHealth} on:update-pp={onUpdatePp} on:update-bond={onUpdateBond} on:update-tags={onUpdateTags} />
 				{#if canEdit}
 					<TrainerPokemonActions {trainer} {species} {pokemon} />
 				{/if}
