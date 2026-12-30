@@ -29,6 +29,7 @@ export const Url = {
 	trainerRecovery: () => localizeUrl(resolve("/trainer-recovery")).pathname,
 	feedback: () => localizeUrl(resolve("/feedback")).pathname,
 	accessibility: () => localizeUrl(resolve("/accessibility")).pathname,
+	roadmap: () => localizeUrl(resolve("/roadmap")).pathname,
 	privacyPolicy: () => localizeUrl(resolve("/privacy-policy")).pathname,
 	backups: {
 		home: () => localizeUrl(resolve("/backups")).pathname,
@@ -80,6 +81,8 @@ export const Url = {
 		auroratide: () => "https://auroratide.com",
 		github: () => "https://github.com/Auroratide/poke5e",
 		newIssue: () => "https://github.com/Auroratide/poke5e/issues/new",
+		milestones: () => "https://github.com/Auroratide/poke5e/milestones",
+		milestone: (id: number) => `https://github.com/Auroratide/poke5e/milestone/${id}`,
 		discord: () => "https://discord.gg/6VMhR7XGqV",
 		translations: () => "https://cryptpad.fr/sheet/#/2/sheet/edit/jkST5vKSm8OSzJjru3TF47xL/embed/",
 	},
