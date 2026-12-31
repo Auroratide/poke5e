@@ -142,6 +142,29 @@
 			}
 		},
 		{
+			"id": "paldean",
+			"name": "Paldean",
+			"description": "You grew up in the warm and welcoming Paldea. You were raised under a culture of kindness and a rich history.\n\nPaldea is a land of diverse culture: cooking, music, arts, education, clothing, the list goes on. In recent years, migration has brought new influences. Foreign fashion fills the shop windows, and Paldean dishes are reinvented in kitchens around in other regions. Some celebrate the exchange, while others worry about what may be lost, but Paldea's roots run deep.",
+			"abilityScores": {
+				"name": "No Time to Lose",
+				"description": "There's always somewhere to be or something to do.",
+				"values": ["dex", "cha"]
+			},
+			"proficiencies": {
+				"name": "Hispanic Legacy",
+				"description": "You were influenced by generations of artistic culture. You gain proficiency in a musical instrument of your choice.",
+				"values": ["performance"]
+			},
+			"feats": {
+				"name": "Culinary Expert",
+				"description": "",
+				"effect": "You have proficiency in Cook's Utensils. As part of a Short Rest, you can set up a special picnic for a number of creatures equal to 2 plus your Proficiency Bonus. At the end of the Short Rest, any creature who eats from the picnic can choose three of the following benefits.\n\n- Advantage on their next Incubation Counter check.\n- Advantage on their next Animal Handling (Wisdom) check to catch a Pokémon.\n- Advantage on any next Loot Table roll.\n- Advantage on their next Perception (Wisdom) check to find a Pokémon.\n- Advantage on their next Encounter Table roll.\n- Advantage on their next D100 Test to determine if a Pokémon is a Shiny.\n- Advantage on their next D20 Test to determine the Nature of a Pokémon.\n- Advantage on their next dice roll to determine the Ability of a Pokémon.\n- Share their meal with one of their Pokémon as a Loyalty Bonding activity.\n\nThese benefits last until your next Short Rest. You can use this trait a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Short or Long Rest."
+			},
+			"languages": {
+				"values": ["Common", "Paldean"]
+			}
+		},
+		{
 			"id": "sinnoan",
 			"name": "Sinnoan",
 			"description": "You grew up in the Northern region of Sinnoh. Used to unforgiving northern temperatures and environments, citizens of Sinnoh have iron wills, with strength of both body and mind.\n\nFar to the North of Kanto and Johto sits Sinnoh, the militaristic frigid North. A mountainous region, Sinnoh has no shortage of the natural resources needed for successful military campaigns. The region is a meritocracy run by a single king, though there are many noble houses who would see him fall. Aside from its metal exports, Sinnoh's main export is mercenaries, who are highly coveted for their skill and strength.",
