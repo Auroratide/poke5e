@@ -67,7 +67,9 @@
 </script>
 
 {#if FeatureToggles.InventoryManager.isActive()}
-	<SearchField id="inventory-search" label={m.search()} bind:value={search} matched={filteredItems.length} max={searchableItems.length} />
+	<div class="search">
+		<SearchField id="inventory-search" label={m.search()} bind:value={search} matched={filteredItems.length} max={searchableItems.length} />
+	</div>
 {/if}
 {#if saveOrder != null}
 	<reorder-list class="inventory-list items-list" on:commit={onReorder}>
@@ -121,6 +123,12 @@
 {/if}
 
 <style>
+	.search {
+		overflow-x: clip;
+		margin-inline: -1em;
+		padding-inline: 1em;
+	}
+
 	.items-list {
 		margin-block-start: 0.5em;
 	}
@@ -134,6 +142,10 @@
 	ul li, .inventory-item li {
 		margin-block-end: 0.75em;
 		position: relative;
+	}
+
+	.items-list li {
+		line-height: 1.5;
 	}
 
 	.inventory-item {
@@ -153,7 +165,7 @@
 		content: "";
 		position: absolute;
 		display: block;
-		inset-block-start: -0.1875em;
+		inset-block-start: calc((1lh - 1.5em) / 2);
 		inset-inline-start: -1.625em;
 		image-rendering: pixelated;
 		background-image: var(--img);
