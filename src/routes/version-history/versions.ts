@@ -14,6 +14,14 @@ export type VersionHistory = {
 
 export const versionHistory: VersionHistory = {
 	versions: [ {
+		name: "v1.12.20",
+		description: [
+			"<strong>Beta</strong>: New way to manage a trainer or pokemon's inventory directly from their sheet, without having to go through the Edit menu.",
+			"<strong>Pokemon</strong>: Raticate now has a swim speed.",
+			"<strong>Bugfix</strong>: Fix issue where adding the 'official' fakemon required a page refresh to actually see them.",
+			"<strong>Bugfix</strong>: Using '0' for the move range filter now shows melee moves with reach.",
+		],
+	}, {
 		name: "v1.12.19",
 		description: [
 			"<strong>Performance</strong>: Improve load speed and stability of the trainer pages.",
