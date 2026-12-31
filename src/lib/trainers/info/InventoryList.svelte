@@ -80,9 +80,7 @@
 </script>
 
 {#if FeatureToggles.InventoryManager.isActive()}
-	<div class="search">
-		<SearchField id="inventory-search" label={m.search()} bind:value={search} matched={filteredItems.length} max={searchableItems.length} />
-	</div>
+	<SearchField id="inventory-search" label={m.searchItems()} landmarkLabel={m.searchItems()} placeholder={m.searchItems()} skewed={false} bind:value={search} matched={filteredItems.length} max={searchableItems.length} />
 {/if}
 {#if saveItems != null}
 	<reorder-list class="inventory-list items-list" on:commit={onReorder}>
@@ -137,12 +135,6 @@
 {/if}
 
 <style>
-	.search {
-		overflow-x: clip;
-		margin-inline: -1em;
-		padding-inline: 1em;
-	}
-
 	.items-list {
 		margin-block-start: 0.5em;
 	}

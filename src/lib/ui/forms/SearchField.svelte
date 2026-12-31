@@ -14,6 +14,9 @@
 	export let matched: number
 	export let max: number
 	export let activeFilters: number = 0
+	export let placeholder: string = m.search()
+	export let landmarkLabel: string | undefined = undefined
+	export let skewed: boolean = true
 
 	let showFilter = false
 	$: filterId = `${id}-filter-options`
@@ -33,7 +36,7 @@
 	$: hasFilters = $$slots.default
 </script>
 
-<search class="search-field">
+<search class="search-field" class:flat={!skewed} aria-label={landmarkLabel}>
 	<div class="skew-container">
 		<div class="search-bar">
 			{#if hasFilters}
@@ -47,7 +50,7 @@
 				</button></span>
 			{/if}
 			<VisuallyHidden><label for={id}>{label}</label></VisuallyHidden>
-			<input {id} type="search" placeholder="{m.search()}..." bind:value />
+			<input {id} type="search" placeholder="{placeholder}..." bind:value />
 			<VisuallyHidden><label for="results-{id}">Number of results</label></VisuallyHidden>
 			<span class="matched"><output id="results-{id}" class="text" aria-live="polite">{matched} / {max}</output></span>
 		</div>
@@ -78,6 +81,16 @@
 		.skew-container {
 			margin-inline: 0;
 		}
+	}
+
+	.flat {
+		--skew-angle: 0deg;
+		--skew-undo: 0deg;
+	}
+
+	.flat .skew-container {
+		margin-inline: 0;
+		padding-inline-start: 0;
 	}
 
 	.search-bar {
