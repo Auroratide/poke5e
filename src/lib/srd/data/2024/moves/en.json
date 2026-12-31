@@ -7002,9 +7002,11 @@
 				"value": 1
 			},
 			"range": {
-				"type": "distance",
-				"value": 10,
-				"unit": "feet"
+				"type": "melee",
+				"reach": {
+					"unit": "feet",
+					"value": 10
+				}
 			},
 			"dice": {
 				"class": "80",

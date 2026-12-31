@@ -20,6 +20,7 @@ export const versionHistory: VersionHistory = {
 			"<strong>Pokemon</strong>: Raticate now has a swim speed.",
 			"<strong>Bugfix</strong>: Fix issue where adding the 'official' fakemon required a page refresh to actually see them.",
 			"<strong>Bugfix</strong>: Using '0' for the move range filter now shows melee moves with reach.",
+			"<strong>Bugfix</strong>: Fire Lash is a melee reach move.",
 		],
 	}, {
 		name: "v1.12.19",
