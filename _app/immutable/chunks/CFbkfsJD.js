@@ -1,0 +1,1 @@
+import{Ci as e,Di as t,Ei as n,gi as r,wi as i}from"./8lxVcdoU.js";var a={list:[`cool`,`beauty`,`cute`,`clever`,`tough`],name(a){return{cool:()=>i(),beauty:()=>t(),cute:()=>e(),clever:()=>n(),tough:()=>r()}[a]()}};export{a as t};
