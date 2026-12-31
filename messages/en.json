@@ -6,6 +6,7 @@
 	"menu": "Menu",
 	"search": "Search",
 	"searchItems": "Search items",
+	"inventoryIsEmpty": "Inventory is empty",
 	"remove": "Remove",
 	"delete": "Delete",
 	"accessKey": "Access Key",

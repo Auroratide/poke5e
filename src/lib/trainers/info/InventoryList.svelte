@@ -82,7 +82,9 @@
 {#if FeatureToggles.InventoryManager.isActive()}
 	<SearchField id="inventory-search" label={m.searchItems()} landmarkLabel={m.searchItems()} placeholder={m.searchItems()} skewed={false} bind:value={search} matched={filteredItems.length} max={searchableItems.length} />
 {/if}
-{#if saveItems != null}
+{#if items.length === 0 && FeatureToggles.InventoryManager.isActive()}
+	<p class="empty">{m.inventoryIsEmpty()}</p>
+{:else if saveItems != null}
 	<reorder-list class="inventory-list items-list" on:commit={onReorder}>
 		{#each filteredItems as { item, details } (item.id)}
 				<reorder-item class="inventory-item" class:saving>
@@ -137,6 +139,13 @@
 <style>
 	.items-list {
 		margin-block-start: 0.5em;
+	}
+
+	.empty {
+		font-size: var(--font-sz-venus);
+		font-style: italic;
+		margin-block: 1.5em;
+		text-align: center;
 	}
 
 	ul, .inventory-list {
