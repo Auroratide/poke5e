@@ -220,6 +220,23 @@ test("rangeInFeet: melee", () => {
 	expect(result.length).toEqual(8)
 })
 
+test.each([
+	["=", 0, true],
+	["=", 10, true],
+	["=", 5, false],
+	["≤", 5, true],
+	["≥", 10, true],
+	[">", 10, false],
+] as const)("rangeInFeet: melee with 10 ft reach, %s %d", (relative, value, expected) => {
+	const move = stubMove({
+		range: { type: "melee", reach: { value: 10, unit: "feet" } },
+	})
+	const filter = new MoveFilter()
+		.rangeInFeet(relative, value)
+
+	expect(filter.apply(move)).toEqual(expected)
+})
+
 test("pp", () => {
 	const filter = new MoveFilter()
 		.pp("=", 15)

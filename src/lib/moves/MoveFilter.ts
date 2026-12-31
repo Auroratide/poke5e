@@ -111,6 +111,17 @@ export class MoveFilter {
 		return this
 	}
 
+	private matchesRange(move: MoveListing): boolean {
+		const range = this.filters.range
+		if (range == null) return true
+
+		const matches = (feet: number) => relativeNumberCompare(range.relative, feet, range.value)
+
+		// 0 means melee, so a melee move with reach matches as either melee or its reach
+		return matches(MoveRange.asNumberOfFeet(move.range, move.shape))
+			|| (move.range.type === "melee" && matches(0))
+	}
+
 	apply = (move: MoveListing): boolean => {
 		return includesSearch([move.name, ...move.aliases], this.filters.name)
 			&& (this.filters.type === "" || move.type === this.filters.type || (!PokemonType.isPokeType(move.type) && this.filters.type === "varies"))
@@ -118,7 +129,7 @@ export class MoveFilter {
 			&& (this.filters.tm == null || move.tm?.id.toString().startsWith(this.filters.tm.toString()))
 			&& !this.filters.not.includes(move.id)
 			&& (this.filters.time === "" || MoveTime.is(move.time, this.filters.time))
-			&& (this.filters.range == null || relativeNumberCompare(this.filters.range.relative, MoveRange.asNumberOfFeet(move.range, move.shape), this.filters.range.value))
+			&& this.matchesRange(move)
 			&& (this.filters.pp == null || relativeNumberCompare(this.filters.pp.relative, move.pp, this.filters.pp.value))
 			&& (this.filters.contest === "" || this.filters.contest === move.contest?.contest)
 			&& (this.filters.cost == null || (move.tm != null && relativeNumberCompare(this.filters.cost.relative, move.tm.cost, this.filters.cost.value)))
