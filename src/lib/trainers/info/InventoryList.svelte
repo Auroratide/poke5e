@@ -16,7 +16,7 @@
 	} from "$lib/ui/forms"
 	import { SearchField } from "$lib/ui/forms"
 	import { Markdown } from "$lib/ui/rendering"
-	import { DragHandle } from "$lib/ui/elements"
+	import { DragHandle, RemoveButton } from "$lib/ui/elements"
 	import type { ReorderListChangeEventDetail } from "@auroratide/reorder-list/lib/events"
 	import * as list from "$lib/utils/list"
 	import { m } from "$lib/site/i18n"
@@ -25,9 +25,9 @@
 
 	export let items: TItem[]
 	export let editable: boolean = false
-	export let saveOrder: ((items: TItem[]) => Promise<void>) | undefined = undefined
+	export let saveItems: ((items: TItem[]) => Promise<void>) | undefined = undefined
 
-	let savingOrder = false
+	let saving = false
 	let search = ""
 
 	$: searchableItems = items.flatMap((item) => {
@@ -49,7 +49,7 @@
 	}
 
 	const onReorder = (e: CustomEvent<ReorderListChangeEventDetail>) => {
-		if (savingOrder || e.detail.oldIndex === e.detail.newIndex || saveOrder == null) return
+		if (saving || e.detail.oldIndex === e.detail.newIndex || saveItems == null) return
 
 		const visibleItems = filteredItems.map(({ item }) => item)
 		const reorderedVisible = list.reorderOne(visibleItems, e.detail.oldIndex, e.detail.newIndex)
@@ -59,9 +59,22 @@
 			reorderedItems[originalIndex] = reorderedVisible[index]
 		})
 
-		savingOrder = true
-		saveOrder(reorderedItems).finally(() => {
-			savingOrder = false
+		save(reorderedItems)
+	}
+
+	const onRemove = (item: TItem) => () => {
+		if (saving) return
+		save(items.filter((it) => it.id !== item.id))
+	}
+
+	const save = (newItems: TItem[]) => {
+		if (saveItems == null) return
+
+		saving = true
+		saveItems(newItems).catch(() => {
+			// The caller reports persistence errors.
+		}).finally(() => {
+			saving = false
 		})
 	}
 </script>
@@ -71,14 +84,14 @@
 		<SearchField id="inventory-search" label={m.search()} bind:value={search} matched={filteredItems.length} max={searchableItems.length} />
 	</div>
 {/if}
-{#if saveOrder != null}
+{#if saveItems != null}
 	<reorder-list class="inventory-list items-list" on:commit={onReorder}>
 		{#each filteredItems as { item, details } (item.id)}
-				<reorder-item class="inventory-item" class:saving={savingOrder}>
+				<reorder-item class="inventory-item" class:saving>
 					<li class:imaged={details.media.sprite != null} style:--img="url('{details.media.sprite}')">
-						{#if details.quantity != null}
-							<div>
-								<strong>{details.name}</strong>
+						<div class="item-title-line">
+							<strong>{details.name}</strong>
+							{#if details.quantity != null}
 								<span class="editable-quantity">
 									<label for="quantity-{details.id}" aria-label="Quantity">&times;</label>
 									{#if editable}
@@ -87,13 +100,14 @@
 										<span>{details.quantity}</span>
 									{/if}
 								</span>
-								<div class="description"><Markdown inline value={details.description ?? ""} /></div>
-							</div>
-						{:else}
-							<span class="description"><strong>{details.name}</strong>: <Markdown inline value={details.description ?? ""} /></span>
-						{/if}
+							{/if}
+							<span class="remove-button-container">
+								<RemoveButton label={details.name} disabled={saving} onremove={onRemove(item)} />
+							</span>
+						</div>
+						<div class="description"><Markdown inline value={details.description ?? ""} /></div>
 					</li>
-					<DragHandle inert={savingOrder} />
+					<DragHandle inert={saving} />
 				</reorder-item>
 		{/each}
 	</reorder-list>
@@ -176,5 +190,16 @@
 
 	.editable-quantity {
 		--input-min-width: 3ch;
+	}
+
+	.item-title-line {
+		display: flex;
+		align-items: center;
+		gap: 0.25em;
+	}
+
+	.remove-button-container {
+		block-size: 1.625em;
+		padding-inline: 0.25em;
 	}
 </style>
